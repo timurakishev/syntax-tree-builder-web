@@ -399,6 +399,9 @@ function removeBrokenMovementArrows(){
   const chains=new Map();
 
   for(const node of nodes){
+    if(!isPhrase(node.label)||node.label==='EMPTY'||node.trace){
+      node.pied_piping_circle=false;
+    }
     node.movement_arrows=node.movement_arrows.filter(id=>{
       const target=nodesById.get(id);
 
@@ -1095,6 +1098,16 @@ function editMovement(anchor){
 
   items.push({separator:true});
   items.push({label:'Draw movement arrow from this node',action:()=>beginMovement('arrow')});
+  if(isPhrase(node.label)&&node.label!=='EMPTY'&&!node.trace){
+    items.push({
+      label:node.pied_piping_circle?'Remove phrase circle':'Circle phrase (pied-piping)',
+      action:()=>{
+        checkpoint();
+        node.pied_piping_circle=!node.pied_piping_circle;
+        afterEdit();
+      }
+    });
+  }
   if(!node.trace){
     items.push({label:'Link this constituent to a trace',action:()=>beginMovement('chain')});
   }
@@ -1865,196 +1878,320 @@ function movementRoutes(layout,treeRoot=root,useCache=true){
   };
   const rounded=v=>Math.round(v*100)/100;
   const xy=p=>`${rounded(p.x)} ${rounded(p.y)}`;
+  const segmentBox=(a,b)=>rect(Math.min(a.x,b.x),Math.max(a.x,b.x),
+    Math.min(a.y,b.y),Math.max(a.y,b.y));
+
   for(const {source,targetId,cacheKey} of pending){
-    const target=byId.get(targetId);if(!target||target===source)continue;
+    const target=byId.get(targetId);
+    if(!target||target===source)continue;
     const start=anchor(source,false),end=anchor(target,true);
-
-    // Separate incoming and outgoing attachment points.
-    const horizontal=end.x-start.x;
-    const direction=horizontal<=0?-1:1;
-    const gap=Math.min(14,Math.abs(horizontal)/3);
-
+    const direction=end.x<=start.x?-1:1;
+    const gap=Math.min(14,Math.abs(end.x-start.x)/3);
     start.x+=direction*gap;
-
-    if(displayLabel(target)!=='EMPTY'){
-      end.x-=direction*gap;
-    }
+    if(displayLabel(target)!=='EMPTY')end.x-=direction*gap;
 
     const dx=end.x-start.x,dy=end.y-start.y;
-    const length=Math.hypot(dx,dy);if(length<0.01)continue;
-    const side=dx<=0?-1:1;
+    const left=Math.min(start.x,end.x),right=Math.max(start.x,end.x);
+    const top=Math.min(start.y,end.y),bottom=Math.max(start.y,end.y);
+    const length=Math.hypot(dx,dy);
+    if(length<0.01)continue;
     const m=mid(start,end),h={x:dx/2,y:dy/2};
+    const side=dx<=0?-1:1;
+    const k=0.5522847498;
     const pathNodes=new Set();
     for(const n of [source,target]){
       for(let id=n.uid;id;id=parents.get(id))pathNodes.add(id);
     }
-    // Protect entire intervening sister subtrees, including their lower branches.
     const protectedBoxes=[];
-    const left=Math.min(start.x,end.x),right=Math.max(start.x,end.x);
     for(const id of pathNodes){
       for(const child of byId.get(id).children){
         if(pathNodes.has(child.uid))continue;
         const p=layout.points.get(child.uid),b=pad(bounds.get(child.uid),10);
-        if(p.x>left+3&&p.x<right-3&&p.y<=Math.max(start.y,end.y)&&
+        if(p.x>left+3&&p.x<right-3&&p.y<=bottom&&
            !contains(b,start)&&!contains(b,end))protectedBoxes.push(b);
       }
     }
     const obstacles=[...boxes,...protectedBoxes];
-    let best=null;
-       const test=(bx,by,preference,underpass=null)=>{
-      const bow={x:side*bx,y:by},k=0.5522847498;
-      const points=[start];
-      let path;
-
-      if(underpass){
-        // Straight vertical sides tangent to a true semicircle.
-        const radius=Math.abs(dx)/2;
-        const peak={
-          x:m.x,
-          y:Math.max(
-            underpass.y,
-            Math.max(start.y,end.y)+radius+8
-          )
-        };
-
-        const cy=peak.y-radius;
-        const entry={x:start.x,y:cy};
-        const exit={x:end.x,y:cy};
-
-        points.push(entry);
-
-        const steps=2*Math.max(8,
-          Math.ceil(Math.PI/(4*Math.acos(1-0.5/radius)))
-        );
-
-        for(let i=1;i<=steps;i++){
-          const angle=Math.PI*i/steps;
-
-          points.push(i===steps?exit:{
-            x:peak.x-side*radius*Math.cos(angle),
-            y:cy+radius*Math.sin(angle)
-          });
-        }
-
-        points.push(end);
-
-        path=`M${xy(start)} L${xy(entry)} `+
-          `A${rounded(radius)} ${rounded(radius)} 0 0 ${side<0?1:0} ${xy(exit)} `+
-          `L${xy(end)}`;
-
-      }else{
-        // Preserve ordinary movement arrows.
-        const peak=add(m,bow);
-        const c1=add(start,bow,k),c2=add(peak,h,-k);
-        const c3=add(peak,h,k),c4=add(end,bow,k);
-        flatten(start,c1,c2,peak,points);
-        flatten(peak,c3,c4,end,points);
-        path=`M${xy(start)} C${xy(c1)} ${xy(c2)} ${xy(peak)} `+
-          `C${xy(c3)} ${xy(c4)} ${xy(end)}`;
+    // Check complete segments against padded labels, subtrees and branches.
+    const clear=(a,b,obs=obstacles)=>{
+      const s=segmentBox(a,b);
+      for(const o of obs){
+        if(overlaps(s,o)&&hitsRect(a,b,o))return false;
       }
-      let b=rect(start.x,start.x,start.y,start.y);
-      for(const p of points)b=union(b,rect(p.x,p.x,p.y,p.y));
-      const broad=pad(b,2);
-      const localBoxes=obstacles.filter(o=>overlaps(o,broad));
-      const localBranches=branches.filter(e=>overlaps(e.box,broad));
-      const touched=new Set();
-      for(let i=1;i<points.length;i++){
-        const a=points[i-1],z=points[i];
-        const s=rect(Math.min(a.x,z.x),Math.max(a.x,z.x),Math.min(a.y,z.y),Math.max(a.y,z.y));
-        for(const o of localBoxes){if(!touched.has(o)&&overlaps(s,o)&&hitsRect(a,z,o))touched.add(o);}
-        for(const e of localBranches){
-          if(!touched.has(e)&&overlaps(s,e.box)&&hitsRect(project(a,e),project(z,e),rect(-7,e.len+7,-7,7)))touched.add(e);
-        }
+      for(const e of branches){
+        if(overlaps(s,e.box)&&hitsRect(project(a,e),project(b,e),
+          rect(-7,e.len+7,-7,7)))return false;
       }
-      const score=preference+Math.max(0,b.b-Math.max(start.y,end.y))*0.6+
-        Math.max(0,left-b.l,b.r-right)*0.35;
-      const candidate={d:path,
-        bounds:b,hits:touched.size,score};
-      if(!best||candidate.hits<best.hits||(candidate.hits===best.hits&&score<best.score))best=candidate;
-      return candidate;
+      return true;
     };
-    // Prefer near-semicircles; use a compact elliptical bow for long moves.
-    let baseX=Math.min(190,Math.abs(dy)*0.5);
-    let baseY=Math.min(170,Math.abs(dx)*0.5);
-    // For downward movement, avoid a bow parallel to the chord.
-    if(dy>0){
-      if(Math.abs(dx)>=dy*0.5)baseX=0;
-      else baseY=0;
+    let best=null;
+    const accept=(d,points,penalty=0,obs=obstacles)=>{
+      let b=segmentBox(points[0],points[0]);
+      let distance=0;
+      for(let i=1;i<points.length;i++){
+        if(!clear(points[i-1],points[i],obs))return false;
+        b=union(b,segmentBox(points[i-1],points[i]));
+        distance+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+      }
+      // Never wrap a leftward arrow around the right of the tree (or vice versa).
+      if(side<0&&b.r>right+24||side>0&&b.l<left-24)return false;
+      const score=distance*0.22+Math.max(0,b.b-bottom)*1.2+
+        Math.max(0,left-b.l,b.r-right)*0.35+penalty;
+      if(!best||score<best.score)best={d,bounds:b,hits:0,score};
+      return true;
+    };
+
+    // Ordinary movement: two tangent quarter-ellipses with a common peak.
+    const normal={x:dy/length,y:-dx/length};
+    if(normal.y<0||Math.abs(dx)<0.01&&normal.x>0){
+      normal.x*=-1;normal.y*=-1;
     }
-    for(const scale of [1,1.25,1.6]){
-      const trial=test(baseX*scale,baseY*scale,Math.abs(1-scale)*20);
-      if(!trial.hits)break;
+    const base=Math.min(175,length/2);
+    const arc=(bow,penalty)=>{
+      const peak=add(m,bow);
+      const c1=add(start,bow,k),c2=add(peak,h,-k);
+      const c3=add(peak,h,k),c4=add(end,bow,k);
+      const points=[start];
+      flatten(start,c1,c2,peak,points);
+      flatten(peak,c3,c4,end,points);
+      return accept(`M${xy(start)} C${xy(c1)} ${xy(c2)} ${xy(peak)} `+
+        `C${xy(c3)} ${xy(c4)} ${xy(end)}`,points,penalty);
+    };
+    for(const scale of [1,0.85,1.2,1.5]){
+      const radius=base*scale;
+      if(arc({x:normal.x*radius,y:normal.y*radius},Math.abs(scale-1)*25))break;
     }
-    if(Math.abs(dx)>8&&(best.hits||best.bounds.b>Math.max(start.y,end.y)+80)){
-      // Look for a rounded, shallow U below the intervening material.
-      // Its deepest point is set directly instead of scaling the entire ellipse.
-      const between=[...obstacles,...branches.map(e=>e.box)].filter(o=>
-        o.l>left+1&&o.r<right-1);
-      const lowest=between.reduce((b,o)=>Math.max(b,o.b),Math.max(start.y,end.y));
-      const centers=[m.x];
-      const floor=Math.max(
-        lowest+12,
-        Math.max(start.y,end.y)+Math.abs(dx)/2+8
-      );
-      for(const x of centers){
-        let lo=floor;
-        for(const extra of [0,16,32,64,112,180]){
-          const y=floor+extra;
-          const trial=test(0,0,22,{x,y});
-          if(trial.hits){lo=y;continue;}
-          let hi=y;
-          for(let i=0;i<5&&hi-lo>2;i++){
-            const next=(lo+hi)/2;
-            if(test(0,0,22,{x,y:next}).hits)lo=next;
-            else hi=next;
+
+    // Deep movement: widen around the actual intervening construction.
+    // Keep the bottom near its lowest visible material, not a fixed large radius.
+    if(!best||protectedBoxes.length&&best.bounds.b>Math.max(bottom,...protectedBoxes.map(o=>o.b))+38){
+      const blockers=[...protectedBoxes,...boxes.filter(o=>
+        o.l>left+2&&o.r<right-2&&o.t>=top&&o.t<=bottom+108)];
+      const floor=Math.max(bottom,...blockers.map(o=>o.b));
+      const outerLeft=Math.min(left,...blockers.map(o=>o.l-12));
+      const outerRight=Math.max(right,...blockers.map(o=>o.r+12));
+      if(right-left>8){
+        for(const margin of [0,14,28]){
+          const lx=outerLeft-(side<0?margin:0);
+          const rx=outerRight+(side>0?margin:0);
+          const entryX=side<0?rx:lx,exitX=side<0?lx:rx;
+          const radiusX=(rx-lx)/2;
+          if(radiusX<1)continue;
+          for(const radiusY of [...new Set([Math.min(radiusX,58),Math.min(radiusX,38),radiusX])]){
+            for(const extra of [0,12,30,60]){
+              const cy=Math.max(bottom+8,floor+14+extra-radiusY);
+              const entry={x:entryX,y:cy},exit={x:exitX,y:cy};
+              const points=[start];
+              let d=`M${xy(start)}`;
+              const shoulder=(p,x)=>({x,y:p.y+Math.min(46,(cy-p.y)*0.8)});
+              const a=shoulder(start,entryX),z=shoulder(end,exitX);
+              const controls=(p,q)=>[
+                {x:p.x,y:p.y+(q.y-p.y)*0.42},
+                {x:q.x,y:q.y-(q.y-p.y)*0.42}
+              ];
+              const [a1,a2]=controls(start,a),[z1,z2]=controls(end,z);
+              flatten(start,a1,a2,a,points);points.push(entry);
+              d+=` C${xy(a1)} ${xy(a2)} ${xy(a)} L${xy(entry)}`;
+              const cx=(lx+rx)/2;
+              const steps=Math.max(16,Math.ceil(Math.PI*Math.sqrt(Math.max(radiusX,radiusY))));
+              for(let i=1;i<=steps;i++){
+                const angle=Math.PI*i/steps;
+                points.push(i===steps?exit:{x:cx-side*radiusX*Math.cos(angle),y:cy+radiusY*Math.sin(angle)});
+              }
+              d+=` A${rounded(radiusX)} ${rounded(radiusY)} 0 0 ${side<0?1:0} ${xy(exit)} L${xy(z)}`;
+              points.push(z);flatten(z,z2,z1,end,points);
+              d+=` C${xy(z2)} ${xy(z1)} ${xy(end)}`;
+              if(accept(d,points,12))break;
+            }
           }
-          break;
+          if(best)break;
         }
-        if(!best.hits&&best.bounds.b<=floor+20)break;
       }
     }
-    if(best.hits&&Math.abs(dx)>8){
-      // Underpass: with zero horizontal bow, x is monotonic. Estimate the
-      // depth needed to pass below all intervening material, then verify it.
-      // Only obstacles strictly between the endpoints constrain this estimate.
-      let required=Math.max(35,baseY);
-      for(const o of [...obstacles,...branches.map(e=>e.box)]){
-        if(o.l<=left+1||o.r>=right-1)continue;
-        for(const x of [o.l,o.r]){
-          const u=(x-start.x)/dx;
-          const height=Math.sqrt(Math.max(0,4*u*(1-u)));
-          if(height>0.01)required=Math.max(required,(o.b+15-(start.y+dy*u))/height);
-        }
-      }
-      const limit=Math.max(100,layout.sceneH-Math.min(start.y,end.y)+80);
-      required=Math.min(required*1.05,limit);
-      // Try compact downward bows first; then the calculated clearance.
-      // Find a clear downward arc, then tighten it with a bounded search.
-      // A pure downward bow never overshoots either endpoint horizontally.
-      const depths=[baseY*1.5+25,baseY*2+45,required,Math.min(limit,required*1.25+20),limit];
-      for(const bx of [0,Math.min(baseX*0.18,24)]){
-        let lo=0;
-        for(const depth of [...new Set(depths)].sort((a,b)=>a-b)){
-          const trial=test(bx,depth,30);
-          if(trial.hits){lo=depth;continue;}
-          let hi=depth;
-          for(let i=0;i<7&&hi-lo>3;i++){
-            const mid=(lo+hi)/2;
-            if(test(bx,mid,30).hits)lo=mid;
-            else hi=mid;
+
+    // Rare difficult layouts: search a small grid only if both smooth routes fail.
+    // Each edge is checked before it can enter the route; crossings of other
+    // movement arrows are irrelevant, so previously drawn arrows stay stable.
+    const search=obs=>{
+      const minX=side<0?Math.min(left-130,...protectedBoxes.map(o=>o.l-24)):left-24;
+      const maxX=side<0?right+24:Math.max(right+130,...protectedBoxes.map(o=>o.r+24));
+      const minY=top-8;
+      const maxY=Math.max(bottom+100,...protectedBoxes.map(o=>o.b+55),layout.sceneH+20);
+      const step=Math.max(12,Math.ceil(Math.sqrt((maxX-minX)*(maxY-minY)/18000)));
+      const axis=(lo,hi,a,b)=>{
+        const values=[lo,hi,a,b];
+        for(let v=lo+step;v<hi;v+=step)values.push(v);
+        return [...new Set(values)].sort((a,b)=>a-b);
+      };
+      const xs=axis(minX,maxX,start.x,end.x),ys=axis(minY,maxY,start.y,end.y);
+      const w=xs.length,H=ys.length,total=w*H;
+      if(total>24000)return null;
+      const point=i=>({x:xs[i%w],y:ys[Math.floor(i/w)]});
+      const from=ys.indexOf(start.y)*w+xs.indexOf(start.x);
+      const to=ys.indexOf(end.y)*w+xs.indexOf(end.x);
+      const dist=new Float64Array(total).fill(Infinity);
+      const prev=new Int32Array(total).fill(-1);
+      const closed=new Uint8Array(total);
+      const heap=[];
+      const push=item=>{
+        let i=heap.length;heap.push(item);
+        while(i){const p=(i-1)>>1;if(heap[p].f<=item.f)break;heap[i]=heap[p];i=p;}
+        heap[i]=item;
+      };
+      const pop=()=>{
+        const first=heap[0],last=heap.pop();
+        if(heap.length){
+          let i=0;
+          while(2*i+1<heap.length){
+            let j=2*i+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;
+            if(last.f<=heap[j].f)break;heap[i]=heap[j];i=j;
           }
-          break;
+          heap[i]=last;
         }
-        if(!best.hits)break;
+        return first;
+      };
+      const heuristic=p=>Math.hypot(p.x-end.x,p.y-end.y);
+      dist[from]=0;push({i:from,f:heuristic(start)});
+      let visited=0;
+      while(heap.length&&visited<18000){
+        const {i}=pop();if(closed[i])continue;closed[i]=1;visited++;
+        if(i===to){
+          const route=[];
+          for(let j=to;j>=0;j=prev[j])route.push(point(j));
+          return route.reverse();
+        }
+        const a=point(i),ix=i%w,iy=Math.floor(i/w);
+        for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+          if(!ox&&!oy)continue;
+          const x=ix+ox,y=iy+oy;if(x<0||x>=w||y<0||y>=H)continue;
+          const j=y*w+x;if(closed[j])continue;
+          const b=point(j);
+          const cost=dist[i]+Math.hypot(b.x-a.x,b.y-a.y)*(1+Math.max(0,b.y-bottom)/500);
+          if(cost>=dist[j]||!clear(a,b,obs))continue;
+          dist[j]=cost;prev[j]=i;push({i:j,f:cost+heuristic(b)});
+        }
+      }
+      return null;
+    };
+    if(!best){
+      for(const obs of [obstacles,boxes]){
+        const raw=search(obs);if(!raw)continue;
+        // Remove unnecessary grid turns, then round the remaining corners.
+        const simple=[raw[0]];
+        for(let i=0;i<raw.length-1;){
+          let j=raw.length-1;
+          while(j>i+1&&!clear(raw[i],raw[j],obs))j--;
+          simple.push(raw[j]);i=j;
+        }
+        for(const radius of [32,18,9,3,0.5]){
+          const points=[simple[0]];
+          let d=`M${xy(simple[0])}`;
+          for(let i=1;i<simple.length-1;i++){
+            const a=simple[i-1],b=simple[i],c=simple[i+1];
+            const ab=Math.hypot(a.x-b.x,a.y-b.y),bc=Math.hypot(c.x-b.x,c.y-b.y);
+            const r=Math.min(radius,ab*0.45,bc*0.45);
+            const p={x:b.x+(a.x-b.x)*r/ab,y:b.y+(a.y-b.y)*r/ab};
+            const q={x:b.x+(c.x-b.x)*r/bc,y:b.y+(c.y-b.y)*r/bc};
+            points.push(p);
+            const c1=add(p,{x:b.x-p.x,y:b.y-p.y},2/3);
+            const c2=add(q,{x:b.x-q.x,y:b.y-q.y},2/3);
+            flatten(p,c1,c2,q,points);
+            d+=` L${xy(p)} Q${xy(b)} ${xy(q)}`;
+          }
+          points.push(end);d+=` L${xy(end)}`;
+          if(accept(d,points,70,obs))break;
+        }
+        if(best)break;
       }
     }
-    if(best.hits){
-      // Extra side clearance for unusually tall, narrow or nearly vertical trees.
-      for(const scale of [2,3])test(Math.max(24,baseX*scale),baseY*scale,70+scale*10);
-    }
-    cache.set(cacheKey,best);
+    // Never knowingly draw through text or branches. Retain the saved arrow
+    // and report it if this bounded search cannot find a clear route.
+    cache.set(cacheKey,best??{d:'',bounds:segmentBox(start,end),hits:1,score:Infinity});
   }
   return nodes.flatMap(n=>n.movement_arrows.map(id=>cache.get(JSON.stringify([n.uid,id]))).filter(Boolean));
+}
+
+// Enclose a marked phrase without changing the tree or its movement arrows.
+function phraseCircles(layout,treeRoot=root){
+  const nodes=[...walk(treeRoot)];
+  const marked=nodes.filter(n=>n.pied_piping_circle&&
+    isPhrase(n.label)&&n.label!=='EMPTY'&&!n.trace);
+  if(!marked.length)return [];
+  const key=(x,y)=>`${x}:${y}`;
+  const terminals=new Map(layout.terminals.map(t=>[key(t.x,t.y-39),t]));
+  const triangles=new Map(layout.triangles.map(t=>[key(t.x,t.y),t]));
+  const boxes=new Map();
+  for(const n of nodes){
+    const p=layout.points.get(n.uid);
+    const label=displayLabel(n),parts=displayLabelParts(n);
+    const font=n.trace?.placement==='replace-label'?'italic 20px Georgia':'bold 20px Georgia';
+    const half=label==='EMPTY'?10:textWidth(label,font)/2;
+    const suffix=parts.reduce((w,part)=>w+3+textWidth(part.text,
+      `${part.italic?'italic ':''}13px Georgia`),0);
+    const own=[{l:p.x-half-5,r:p.x+half+suffix+5,t:p.y+4,b:p.y+43}];
+    const t=terminals.get(key(p.x,p.y));
+    const tri=triangles.get(key(p.x,p.y));
+    if(t){
+      const main=textWidth(t.text,'20px Georgia');
+      const extra=annotatedWidth(t.text,t.parts)-main;
+      const fw=t.form?textWidth(t.form,'15px Georgia')/2:0;
+      own.push({l:t.x-Math.max(main/2,fw)-5,r:t.x+Math.max(main/2+extra,fw)+5,
+        t:t.y+3,b:t.y+(t.form?63:44)});
+    }
+    if(tri){
+      const w=Math.max(65,tri.span/2-4);
+      own.push({l:p.x-w-5,r:p.x+w+5,t:p.y+47,b:p.y+130});
+    }
+    boxes.set(n.uid,own);
+  }
+  const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const hullOf=points=>{
+    const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y);
+    const half=ps=>{
+      const h=[];
+      for(const p of ps){
+        while(h.length>=2&&cross(h[h.length-2],h[h.length-1],p)<=0)h.pop();
+        h.push(p);
+      }
+      return h.slice(0,-1);
+    };
+    return [...half(sorted),...half([...sorted].reverse())];
+  };
+  return marked.map(phrase=>{
+    const ids=new Set([...walk(phrase)].map(n=>n.uid));
+    const corners=[];
+    for(const id of ids)for(const o of boxes.get(id)){
+      for(const x of [o.l,o.r])for(const y of [o.t,o.b])corners.push({x,y});
+    }
+    const l=Math.min(...corners.map(p=>p.x)),r=Math.max(...corners.map(p=>p.x));
+    const t=Math.min(...corners.map(p=>p.y)),b=Math.max(...corners.map(p=>p.y));
+    const cx=(l+r)/2,cy=(t+b)/2;
+    const rx=Math.max(18,(r-l)/2),ry=Math.max(18,(b-t)/2);
+    const scale=Math.max(1,...corners.map(p=>Math.hypot((p.x-cx)/rx,(p.y-cy)/ry)));
+    const oval={cx,cy,rx:rx*scale+9,ry:ry*scale+9};
+    const touchesNeighbor=nodes.some(n=>!ids.has(n.uid)&&boxes.get(n.uid).some(o=>{
+      const x=Math.max(o.l,Math.min(cx,o.r)),y=Math.max(o.t,Math.min(cy,o.b));
+      return Math.hypot((x-cx)/oval.rx,(y-cy)/oval.ry)<=1;
+    }));
+    if(!touchesNeighbor)return oval;
+
+    // In compact trees, a full ellipse may enclose unrelated labels.
+    // Use a close-fitting, rounded outline around the constituent instead.
+    const hull=hullOf(corners),radius=9;
+    const normals=hull.map((p,i)=>{
+      const q=hull[(i+1)%hull.length],dx=q.x-p.x,dy=q.y-p.y;
+      const len=Math.hypot(dx,dy)||1;
+      return {x:dy/len,y:-dx/len};
+    });
+    const offset=(p,n)=>`${p.x+n.x*radius} ${p.y+n.y*radius}`;
+    let d=`M${offset(hull[0],normals.at(-1))}`;
+    for(let i=0;i<hull.length;i++){
+      const next=(i+1)%hull.length;
+      d+=` A${radius} ${radius} 0 0 1 ${offset(hull[i],normals[i])}`+
+        ` L${offset(hull[next],normals[i])}`;
+    }
+    return {cx,cy,rx:(r-l)/2+radius,ry:(b-t)/2+radius,d:d+' Z'};
+  });
 }
 
 function createTreeSvg(layout,comments,options={}){
@@ -2063,20 +2200,27 @@ function createTreeSvg(layout,comments,options={}){
   const palette=options.palette??getTreePalette();
   const svg=options.svg??$('treeSvg');
   svg.replaceChildren();
-  const routes=movementRoutes(layout,treeRoot,!exporting);
+  const allRoutes=movementRoutes(layout,treeRoot,!exporting);
+  const routes=allRoutes.filter(r=>r.d);
+  const failedRoutes=allRoutes.filter(r=>!r.d);
+  const circles=phraseCircles(layout,treeRoot);
   const hasMovementArrows=routes.length>0;
   const treeArea=exporting?geometryOfTree(layout,treeRoot):null;
   const arrowPadding=hasMovementArrows?150:0;
   const maxRight=Math.max(exporting?treeArea.right+30:layout.sceneW+arrowPadding,
-    ...comments.map(c=>c.x+c.w+30),...routes.map(r=>r.bounds.r+30));
+    ...comments.map(c=>c.x+c.w+30),...routes.map(r=>r.bounds.r+30),
+    ...circles.map(c=>c.cx+c.rx+30));
   const maxBottom=Math.max(exporting?treeArea.bottom+30:layout.sceneH+(hasMovementArrows?120:0),
-    ...comments.map(c=>c.y+c.h+30),...routes.map(r=>r.bounds.b+30));
+    ...comments.map(c=>c.y+c.h+30),...routes.map(r=>r.bounds.b+30),
+    ...circles.map(c=>c.cy+c.ry+30));
   const minX=Math.min(exporting?treeArea.left-30:-arrowPadding,
-    ...comments.map(c=>c.x-30),...routes.map(r=>r.bounds.l-30));
+    ...comments.map(c=>c.x-30),...routes.map(r=>r.bounds.l-30),
+    ...circles.map(c=>c.cx-c.rx-30));
   const minY=Math.min(exporting?treeArea.top-30:0,
-    ...comments.map(c=>c.y-30),...routes.map(r=>r.bounds.t-30));
+    ...comments.map(c=>c.y-30),...routes.map(r=>r.bounds.t-30),
+    ...circles.map(c=>c.cy-c.ry-30));
   const offsetX=-minX,offsetY=-minY;
-  const width=Math.max(1,maxRight-minX),height=Math.max(1,maxBottom-minY);
+  const width=Math.max(failedRoutes.length?440:1,maxRight-minX),height=Math.max(1,maxBottom-minY);
   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
   if(exporting){
     svg.setAttribute('width',String(width));
@@ -2097,6 +2241,20 @@ function createTreeSvg(layout,comments,options={}){
   const content=svgEl('g',{transform:`translate(${offsetX} ${offsetY})`});svg.append(content);
   for(const e of layout.edges){
     content.append(svgEl('line',{x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,stroke:palette.edge,'stroke-width':2,'stroke-linecap':'round'}));
+  }
+  for(const c of circles){
+    content.append(svgEl(c.d?'path':'ellipse',{
+      'class':'pied-piping-circle',
+      ...(c.d?{d:c.d}:{cx:c.cx,cy:c.cy,rx:c.rx,ry:c.ry}),
+      fill:'none',stroke:palette.selection,'stroke-width':1.4,
+      'pointer-events':'none'
+    }));
+  }
+  if(failedRoutes.length){
+    svg.append(svgEl('text',{
+      x:16,y:20,fill:palette.ink,'font-size':12,
+      'font-family':'Segoe UI,Arial','pointer-events':'none'
+    },`${failedRoutes.length} movement arrow(s) not shown: no clear route.`));
   }
   // Draw each independently calculated path; preserve the theme and thin stroke.
   const arrowGroup=svgEl('g',{'class':'movement-arrows','pointer-events':'none'});

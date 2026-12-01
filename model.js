@@ -24,6 +24,7 @@ export function makeNode(label='?') {
     null_element:false,
     trace:null,
     movement_arrows:[],
+    pied_piping_circle:false,
     movement_chain_id:'',
     movement_index:'',
     label_features:'',
@@ -50,6 +51,8 @@ export function normalizeNode(raw) {
     },
     movement_arrows: Array.isArray(raw.movement_arrows)
       ? raw.movement_arrows.map(value => String(value)) : [],
+    pied_piping_circle: raw.pied_piping_circle === true &&
+      isPhrase(String(raw.label ?? '?')) && raw.label !== 'EMPTY' && raw.trace == null,
     movement_chain_id: String(raw.movement_chain_id ?? ''),
     movement_index: String(raw.movement_index ?? ''),
     label_features: String(raw.label_features ?? ''),
