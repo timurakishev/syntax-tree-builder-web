@@ -1924,19 +1924,31 @@ function movementRoutes(layout,treeRoot=root,useCache=true){
       }
       return true;
     };
-    let best=null;
-    const accept=(d,points,penalty=0,obs=obstacles)=>{
+    let best=null,leastBlocked=null;
+    const accept=(d,points,penalty=0,obs=obstacles,keepFallback=false)=>{
       let b=segmentBox(points[0],points[0]);
-      let distance=0;
+      let distance=0,hits=0;
       for(let i=1;i<points.length;i++){
-        if(!clear(points[i-1],points[i],obs))return false;
+        if(!clear(points[i-1],points[i],obs)){
+          if(!keepFallback)return false;
+          if(!clear(points[i-1],points[i],boxes))hits++;
+          else hits+=0.01;
+        }
         b=union(b,segmentBox(points[i-1],points[i]));
         distance+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
       }
-      // Never wrap a leftward arrow around the right of the tree (or vice versa).
-      if(side<0&&b.r>right+24||side>0&&b.l<left-24)return false;
+      // Never wrap a leftward arrow around the right of the tree.
+      // Rightward head movement may approach its target from the left.
+      if(side<0&&b.r>right+24)return false;
       const score=distance*0.22+Math.max(0,b.b-bottom)*1.2+
         Math.max(0,left-b.l,b.r-right)*0.35+penalty;
+      if(keepFallback){
+        const fallbackScore=score+hits*1500;
+        if(!leastBlocked||fallbackScore<leastBlocked.score){
+          leastBlocked={d,bounds:b,hits:Math.ceil(hits),score:fallbackScore};
+        }
+      }
+      if(hits)return false;
       if(!best||score<best.score)best={d,bounds:b,hits:0,score};
       return true;
     };
@@ -1946,7 +1958,7 @@ function movementRoutes(layout,treeRoot=root,useCache=true){
     if(normal.y<0||Math.abs(dx)<0.01&&normal.x>0){
       normal.x*=-1;normal.y*=-1;
     }
-    const base=Math.min(175,length/2);
+    const base=length/2;
     const arc=(bow,penalty)=>{
       const peak=add(m,bow);
       const c1=add(start,bow,k),c2=add(peak,h,-k);
@@ -1955,11 +1967,32 @@ function movementRoutes(layout,treeRoot=root,useCache=true){
       flatten(start,c1,c2,peak,points);
       flatten(peak,c3,c4,end,points);
       return accept(`M${xy(start)} C${xy(c1)} ${xy(c2)} ${xy(peak)} `+
-        `C${xy(c3)} ${xy(c4)} ${xy(end)}`,points,penalty);
+        `C${xy(c3)} ${xy(c4)} ${xy(end)}`,points,penalty,obstacles,true);
     };
-    for(const scale of [1,0.85,1.2,1.5]){
+    for(const scale of [1,0.85,1.2,0.65,1.5,1.8,2.2,2.7,3.2]){
       const radius=base*scale;
-      if(arc({x:normal.x*radius,y:normal.y*radius},Math.abs(scale-1)*25))break;
+      if(arc({x:normal.x*radius,y:normal.y*radius},Math.abs(scale-1)*25)&&length<=350)break;
+    }
+
+    if(!best){
+      for(const obs of [obstacles,boxes]){
+        for(const bx of [-1,1].map(v=>v*base)){
+          if(side<0&&bx>0)continue;
+          for(const scale of [0.7,1,1.4,1.8,2.3]){
+            for(const by of [0,base*0.2,base*0.5,-base*0.2,-base*0.5]){
+              const bow={x:bx*scale,y:by};
+              const peak=add(m,bow);
+              const c1=add(start,bow,k),c2=add(peak,h,-k);
+              const c3=add(peak,h,k),c4=add(end,bow,k);
+              const points=[start];
+              flatten(start,c1,c2,peak,points);flatten(peak,c3,c4,end,points);
+              accept(`M${xy(start)} C${xy(c1)} ${xy(c2)} ${xy(peak)} `+
+                `C${xy(c3)} ${xy(c4)} ${xy(end)}`,points,20,obs,true);
+            }
+          }
+        }
+        if(best)break;
+      }
     }
 
     // Deep movement: widen around the actual intervening construction.
@@ -2104,9 +2137,13 @@ function movementRoutes(layout,treeRoot=root,useCache=true){
         if(best)break;
       }
     }
-    // Never knowingly draw through text or branches. Retain the saved arrow
-    // and report it if this bounded search cannot find a clear route.
-    cache.set(cacheKey,best??{d:'',bounds:segmentBox(start,end),hits:1,score:Infinity});
+    // Prefer clear routes; if none is found, show the least obstructed
+    // smooth curve instead of hiding a saved movement relation.
+    cache.set(cacheKey,best??leastBlocked??{
+      d:`M${xy(start)} Q${xy(add(m,{x:side*Math.max(25,length/3),y:25}))} ${xy(end)}`,
+      bounds:union(segmentBox(start,end),segmentBox(m,add(m,{x:side*Math.max(25,length/3),y:25}))),
+      hits:1,score:Infinity
+    });
   }
   return nodes.flatMap(n=>n.movement_arrows.map(id=>cache.get(JSON.stringify([n.uid,id]))).filter(Boolean));
 }
@@ -2202,7 +2239,7 @@ function createTreeSvg(layout,comments,options={}){
   svg.replaceChildren();
   const allRoutes=movementRoutes(layout,treeRoot,!exporting);
   const routes=allRoutes.filter(r=>r.d);
-  const failedRoutes=allRoutes.filter(r=>!r.d);
+  const failedRoutes=allRoutes.filter(r=>r.hits>0||!r.d);
   const circles=phraseCircles(layout,treeRoot);
   const hasMovementArrows=routes.length>0;
   const treeArea=exporting?geometryOfTree(layout,treeRoot):null;
@@ -2254,7 +2291,7 @@ function createTreeSvg(layout,comments,options={}){
     svg.append(svgEl('text',{
       x:16,y:20,fill:palette.ink,'font-size':12,
       'font-family':'Segoe UI,Arial','pointer-events':'none'
-    },`${failedRoutes.length} movement arrow(s) not shown: no clear route.`));
+    },`${failedRoutes.length} movement arrow(s) may cross tree material.`));
   }
   // Draw each independently calculated path; preserve the theme and thin stroke.
   const arrowGroup=svgEl('g',{'class':'movement-arrows','pointer-events':'none'});
