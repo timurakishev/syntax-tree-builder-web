@@ -2575,6 +2575,7 @@ function drawTree(reset=false){
 function render(){
   closeMenu();
   const practice=mode==='practice',hasBank=practice&&sentences.length>0,canEdit=ready();
+  $('progressMenuBtn').disabled=!practice;
   $('freeTab').classList.toggle('active',!practice);
   $('practiceTab').classList.toggle('active',practice);
   $('freeTab').setAttribute('aria-pressed',String(!practice));
