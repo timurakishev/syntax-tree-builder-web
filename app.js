@@ -2933,8 +2933,8 @@ function init(){
       return;
     }
     showMenu(button,[
-      {label:'Export PNG',action:exportPNG},
-      {label:'Export PDF',action:exportPDF}
+      {label:mode==='practice'?'Export PNG: this tree only':'Export PNG',action:exportPNG},
+      {label:mode==='practice'?'Export PDF: all started exercises':'Export PDF',action:exportPDF}
     ]);
     button.setAttribute('aria-expanded','true');
   };
