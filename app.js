@@ -240,8 +240,53 @@ function choiceDialog(title,prompt,options,selectedIndex=0){
   }));
 }
 function showAbout(){
-  alertDialog('About Syntax Tree Builder',
-    'Developed by Timur Akishev (KIMEP University), 2026. An interactive tool for building and exploring syntactic trees, designed for teaching, learning, and practice. Free for educational, non-commercial use.');
+  showDialog('About Syntax Tree Builder',(body,footer)=>{
+    const description=document.createElement('p');
+    description.textContent='Developed by Timur Akishev (KIMEP University), 2026. An interactive tool for building and exploring syntactic trees, designed for teaching, learning, and practice. Free for educational, non-commercial use.';
+    body.append(description);
+
+    const heading=document.createElement('div');
+    heading.className='field-label';
+    heading.style.marginTop='18px';
+    heading.textContent='Suggested citation (APA 7)';
+    body.append(heading);
+
+    const reference=document.createElement('p');
+    reference.style.overflowWrap='anywhere';
+    reference.style.userSelect='text';
+    reference.innerHTML='Akishev, T. (2026). <i>Syntax Tree Builder</i> [Computer software]. https://timurakishev.github.io/syntax-tree-builder-web/';
+    body.append(reference);
+
+    addDialogButton(footer,'Copy APA reference',async()=>{
+      try{
+        if(navigator.clipboard.write&&typeof ClipboardItem!=='undefined'){
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/plain':new Blob([reference.textContent],{type:'text/plain'}),
+              'text/html':new Blob([reference.innerHTML],{type:'text/html'})
+            })
+          ]);
+        }else{
+          await navigator.clipboard.writeText(reference.textContent);
+        }
+        showToast('APA reference copied');
+      }catch{
+        try{
+          await navigator.clipboard.writeText(reference.textContent);
+          showToast('APA reference copied');
+        }catch{
+          const range=document.createRange();
+          range.selectNodeContents(reference);
+          const selection=window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          showToast('Press Ctrl+C or Command+C to copy');
+        }
+      }
+    });
+
+    addDialogButton(footer,'OK',closeDialog,true);
+  });
 }
 function showInstructions(){
   showDialog('Instructions',(body,footer)=>{
