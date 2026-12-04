@@ -2689,6 +2689,7 @@ function exportPDF(){
       return input;
     };
     const name=addField('Full name (optional)',100);
+    name.style.marginBottom='12px';
     const studentId=addField('Student ID (optional)',40);
     addDialogButton(footer,'Cancel',closeDialog);
     addDialogButton(footer,'Download PDF',async()=>{
