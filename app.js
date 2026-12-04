@@ -257,6 +257,23 @@ function showAbout(){
     reference.innerHTML='Akishev, T. (2026). <i>Syntax Tree Builder</i> [Computer software]. https://timurakishev.github.io/syntax-tree-builder-web/';
     body.append(reference);
 
+    const copyStatus=document.createElement('span');
+    copyStatus.style.fontSize='12px';
+    copyStatus.style.alignSelf='center';
+    copyStatus.style.marginRight='6px';
+    copyStatus.setAttribute('role','status');
+    footer.append(copyStatus);
+
+    let copyStatusTimer;
+
+    function showCopyStatus(message){
+      clearTimeout(copyStatusTimer);
+      copyStatus.textContent=message;
+      copyStatusTimer=setTimeout(()=>{
+        copyStatus.textContent='';
+      },2500);
+    }
+
     addDialogButton(footer,'Copy APA reference',async()=>{
       try{
         if(navigator.clipboard.write&&typeof ClipboardItem!=='undefined'){
@@ -269,22 +286,21 @@ function showAbout(){
         }else{
           await navigator.clipboard.writeText(reference.textContent);
         }
-        showToast('APA reference copied');
+        showCopyStatus('Copied successfully!');
       }catch{
         try{
           await navigator.clipboard.writeText(reference.textContent);
-          showToast('APA reference copied');
+          showCopyStatus('Copied successfully!');
         }catch{
           const range=document.createRange();
           range.selectNodeContents(reference);
           const selection=window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
-          showToast('Press Ctrl+C or Command+C to copy');
+          showCopyStatus('Press Ctrl+C or Command+C');
         }
       }
     });
-
     addDialogButton(footer,'OK',closeDialog,true);
   });
 }
