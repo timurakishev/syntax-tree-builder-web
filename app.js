@@ -339,7 +339,7 @@ function enabled(name){
   if(name==='comment'||name==='reset')return editable;
   if(!editable||!node)return false;
   if(name==='label')return true;
-  if(name==='movement')return node.label!=='?' && node.label!=='EMPTY' &&
+  if(name==='movement')return node.label!=='?' &&
     (isHead(node.label)||isPhrase(node.label));
   if(name==='features'){
     return node.label!=='EMPTY' &&
@@ -405,7 +405,7 @@ function removeBrokenMovementArrows(){
     node.movement_arrows=node.movement_arrows.filter(id=>{
       const target=nodesById.get(id);
 
-      if(!target||id===node.uid||node.label==='EMPTY')return false;
+      if(!target||id===node.uid)return false;
 
       const bothHeads=isHead(node.label)&&isHead(target.label);
       const bothPhrases=isPhrase(node.label)&&isPhrase(target.label);
@@ -1108,7 +1108,7 @@ function editMovement(anchor){
       }
     });
   }
-  if(!node.trace){
+  if(!node.trace&&node.label!=='EMPTY'){
     items.push({label:'Link this constituent to a trace',action:()=>beginMovement('chain')});
   }
 
