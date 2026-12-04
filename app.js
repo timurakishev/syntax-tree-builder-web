@@ -242,7 +242,7 @@ function choiceDialog(title,prompt,options,selectedIndex=0){
 function showAbout(){
   showDialog('About Syntax Tree Builder',(body,footer)=>{
     const description=document.createElement('p');
-    description.textContent='Developed by Timur Akishev (KIMEP University), 2026. An interactive tool for building and exploring syntactic trees, designed for teaching, learning, and practice. Free for educational, non-commercial use.';
+    description.innerHTML='App developed by Timur Akishev (KIMEP University), 2026.<br>An interactive tool for building and exploring syntactic trees, designed for teaching, learning, and practice. Free for educational, non-commercial use.';
     body.append(description);
 
     const heading=document.createElement('div');
