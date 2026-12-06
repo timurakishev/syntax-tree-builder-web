@@ -271,6 +271,7 @@ header.studio-header .header-actions #themeToggle:hover:not(:disabled) {
     padding-left: 8px;
     padding-right: 8px;
   }
+}
 
 @media (max-width: 880px) {
   /* Remain one row: allow horizontal scrolling instead of wrapping. */
