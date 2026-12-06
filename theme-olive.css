@@ -438,3 +438,13 @@ header.studio-header .header-actions button:not(#themeToggle) {
     flex-basis: 0.666667px;
   }
 }
+/* Equal visual spacing between Instructions, About and theme switch */
+header.studio-header .header-actions #themeToggle {
+  margin-left: 12px;
+}
+
+@media (max-width: 1150px) {
+  header.studio-header .header-actions #themeToggle {
+    margin-left: 9px;
+  }
+}
