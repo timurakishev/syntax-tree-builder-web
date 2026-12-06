@@ -187,7 +187,7 @@ header.studio-header .studio-modes .mode-tab.active:hover:not(:disabled) {
   background: var(--ui-button);
   color: var(--ui-text);
   border-color: var(--ui-outline);
-  font-weight: 700;
+  font-weight: 630;
   box-shadow: 0 1px 3px #00000012;
 }
 
