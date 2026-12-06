@@ -432,3 +432,9 @@ header.studio-header .header-actions button:not(#themeToggle) {
 #rightSide .sidebar-body > .side-heading:first-child {
   margin-bottom: 12px;
 }
+/* Keep header separators uniformly thin at 150% display scaling */
+@media (resolution: 1.5dppx) {
+  header.studio-header .studio-header-divider {
+    flex-basis: 0.666667px;
+  }
+}
