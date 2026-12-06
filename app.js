@@ -673,7 +673,7 @@ function editCustomLabel(node){
       if(!value){
         status.textContent='Enter a label to see its projection level.';
       }else if(!type){
-        status.textContent='A category label must begin with a letter. Subsequent characters may include letters, numbers, underscores (_) and hyphens (-). Spaces and other symbols are not permitted, except for a final prime (′) or apostrophe indicating an intermediate projection. A final uppercase P indicates a maximal projection.';
+        status.textContent='A category label must begin with a letter. Subsequent characters may include letters, numbers, underscores (_) and hyphens (-). Spaces are not allowed within labels. Use a final uppercase P for a maximal projection (e.g., FocP), or a final prime (′) or apostrophe for an intermediate projection (e.g., Foc′). No other symbols are permitted.';
       }else if(!valid){
         status.textContent=`${value} — ${types[type]}. This category type is not allowed at the selected node.`;
       }else{
