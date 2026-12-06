@@ -344,3 +344,28 @@ header.studio-header .header-actions button:not(#themeToggle) {
 }
 
 
+/* Consistent interface typography */
+@media (min-width: 881px) {
+  .sidebar .side-heading {
+    font-size: 12px;
+  }
+
+  #bankName,
+  #progressText,
+  .sidebar.left .nav-buttons button,
+  .sidebar.left .jump label,
+  .sidebar.left .jump input,
+  .sidebar.left .jump #jumpTotal {
+    font-size: 14px;
+  }
+
+  #exerciseNumber,
+  #sentenceText {
+    font-size: 17px;
+  }
+}
+
+.context-menu button,
+.dialog-body p {
+  font-size: 14px;
+}
