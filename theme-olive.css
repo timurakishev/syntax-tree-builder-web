@@ -369,3 +369,7 @@ header.studio-header .header-actions button:not(#themeToggle) {
 .dialog-body p {
   font-size: 14px;
 }
+/* Reduce spacing below Your Progress */
+.sidebar.left .side-heading:has(+ #progressText) {
+  margin-bottom: 8px;
+}
