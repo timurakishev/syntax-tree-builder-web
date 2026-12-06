@@ -386,7 +386,15 @@ header.studio-header .header-actions button:not(#themeToggle) {
 }
 
 #leftSide .sidebar-body > .side-heading:not(:first-child) {
-  margin-top: 14px;
+  margin-top: 22px;
+}
+
+#leftSide .sidebar-body > .side-heading {
+  margin-bottom: 8px;
+}
+
+#leftSide .sidebar-body > .side-heading:has(+ #progressText) {
+  margin-bottom: 2px;
 }
 
 #leftSide .jump {
