@@ -398,12 +398,27 @@ header.studio-header .header-actions button:not(#themeToggle) {
 }
 
 #leftSide .jump {
+  margin-top: 22px;
   padding-top: 0;
-  row-gap: 4px;
+  row-gap: 12px;
+  grid-template-columns: 50px max-content 42px;
 }
 
 #leftSide .jump label {
   margin: 0;
+  font-size: 12px;
+  font-weight: 770;
+  letter-spacing: .13em;
+}
+
+#leftSide .jump #jumpTotal {
+  white-space: nowrap;
+}
+
+@media (max-width: 880px) {
+  #leftSide .jump label {
+    font-size: 11px;
+  }
 }
 
 #bankName {
