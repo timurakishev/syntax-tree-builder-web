@@ -428,3 +428,7 @@ header.studio-header .header-actions button:not(#themeToggle) {
 #bankName {
   overflow-wrap: anywhere;
 }
+/* Match the worksheet and tree tools heading spacing */
+#rightSide .sidebar-body > .side-heading:first-child {
+  margin-bottom: 12px;
+}
