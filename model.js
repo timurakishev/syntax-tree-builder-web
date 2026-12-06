@@ -9,9 +9,26 @@ export const LABEL_GROUPS = {
   'X-BAR PROJECTIONS': CATEGORIES.slice(14,27),
   HEADS: CATEGORIES.slice(27)
 };
-export const isProjection = label => label?.endsWith('′');
-export const isPhrase = label => PHRASES.has(label);
-export const isHead = label => CATEGORIES.includes(label) && !isPhrase(label) && !isProjection(label);
+const BUILTIN_PROJECTIONS = new Set(LABEL_GROUPS['X-BAR PROJECTIONS']);
+const BUILTIN_HEADS = new Set(LABEL_GROUPS.HEADS);
+const CUSTOM_BASE = /^[\p{L}][\p{L}\p{M}\p{N}_-]{0,23}$/u;
+
+// Custom labels are stored on nodes, never added to the predefined inventory.
+export function normalizeCustomLabel(value) {
+  return String(value ?? '').trim().replace(/['’]$/u, '′');
+}
+export function categoryType(label) {
+  if (PHRASES.has(label)) return 'phrase';
+  if (BUILTIN_PROJECTIONS.has(label)) return 'projection';
+  if (BUILTIN_HEADS.has(label)) return 'head';
+  if (typeof label !== 'string') return null;
+  const type = label.endsWith('′') ? 'projection' : label.endsWith('P') ? 'phrase' : 'head';
+  const base = type === 'head' ? label : label.slice(0,-1);
+  return base !== 'EMPTY' && CUSTOM_BASE.test(base) ? type : null;
+}
+export const isProjection = label => categoryType(label) === 'projection';
+export const isPhrase = label => categoryType(label) === 'phrase';
+export const isHead = label => categoryType(label) === 'head';
 export const uid = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID().replace(/-/g,'').slice(0,12);
   return Math.random().toString(16).slice(2,14).padEnd(12,'0');
@@ -83,18 +100,21 @@ export function usedWordIndices(root) {
 export function tokenize(sentence) {
   return String(sentence).match(/[\p{L}\p{N}_]+(?:['’][\p{L}\p{N}_]+)*/gu) ?? [];
 }
+export function isAllowedLabel(root,node,label) {
+  const type = categoryType(label);
+  if (!type) return false;
+  if (node===root && (type!=='phrase' || label==='EMPTY')) return false;
+  if (label==='EMPTY' && (node.children.length || node.word_index!==null ||
+      node.triangle_text!==null || node.null_element || node.trace)) return false;
+  if (node.children.length && type==='head') return false;
+  if (node.triangle_text!==null && (type!=='phrase' || label==='EMPTY')) return false;
+  if ((node.word_index!==null || node.null_element) && type!=='head') return false;
+  if (node.trace && (label==='EMPTY' ||
+      type!==(isHead(node.label) ? 'head' : 'phrase'))) return false;
+  return true;
+}
 export function allowedLabels(root,node) {
-  let labels = node===root ? CATEGORIES.slice(0,13) : [...CATEGORIES];
-  if (node.children.length || node.word_index!==null || node.triangle_text!==null || node.null_element || node.trace)
-    labels=labels.filter(x=>x!=='EMPTY');
-  if (node.children.length) labels=labels.filter(x=>isPhrase(x)||isProjection(x));
-  if (node.triangle_text!==null) labels=labels.filter(x=>isPhrase(x)&&x!=='EMPTY');
-  if (node.word_index!==null || node.null_element) labels=labels.filter(isHead);
-  if (node.trace) {
-    labels=labels.filter(isHead(node.label)
-      ? isHead : label => isPhrase(label) && label !== 'EMPTY');
-  }
-  return labels;
+  return CATEGORIES.filter(label=>isAllowedLabel(root,node,label));
 }
 export function ensureTreeShape(root,words) {
   const nodes=[...walk(root)];

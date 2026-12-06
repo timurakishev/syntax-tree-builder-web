@@ -1,6 +1,7 @@
 import {
   LABEL_GROUPS, PHRASES, isPhrase, isProjection, isHead, makeNode, normalizeNode,
   clone, walk, findNode, findParent, usedWordIndices, tokenize, allowedLabels,
+  normalizeCustomLabel, categoryType, isAllowedLabel,
   validateBank, readProgress, duplicateSuffix, uid
 } from './model.js';
 import {readExercisesXlsx} from './xlsx.js';
@@ -617,7 +618,78 @@ function changeLabel(anchor){
       checkpoint();node.label=value;afterEdit();
     }}))});
   }
+  if(items.length){
+    items.push({separator:true});
+    items.push({label:'Custom label…',action:()=>editCustomLabel(node)});
+  }
   showMenu(anchor??$('tool-label'),items);
+}
+
+function editCustomLabel(node){
+  if(!ready()||currentNode()!==node)return;
+  const types={phrase:'Maximal projection',projection:'Intermediate projection',head:'Head'};
+  showDialog('Custom label',(body,footer)=>{
+    const label=document.createElement('label');
+    label.className='field-label';
+    label.htmlFor='customLabelInput';
+    label.textContent='Enter a category label';
+    label.style.display='block';
+
+    const field=document.createElement('input');
+    field.id='customLabelInput';
+    field.type='text';
+    field.autocomplete='off';
+    field.spellcheck=false;
+    field.maxLength=25;
+    field.placeholder='e.g. AspP, Asp′, Asp';
+    if(categoryType(node.label)&&!Object.values(LABEL_GROUPS).some(labels=>labels.includes(node.label))){
+      field.value=node.label;
+    }
+
+    const description=document.createElement('p');
+    description.textContent='End a maximal projection in P and an intermediate projection in a prime (′ or apostrophe); use a bare category for a head. Custom labels apply only to this node.';
+    const status=document.createElement('p');
+    status.style.marginTop='10px';
+    status.setAttribute('aria-live','polite');
+
+    body.append(description,label,field,status);
+
+    const apply=()=>{
+      const value=normalizeCustomLabel(field.value);
+      if(!ready()||currentNode()!==node||!isAllowedLabel(root,node,value))return;
+      closeDialog();
+      if(node.label===value)return;
+      checkpoint();
+      node.label=value;
+      afterEdit();
+    };
+    addDialogButton(footer,'Cancel',closeDialog);
+    const applyButton=addDialogButton(footer,'Apply',apply,true);
+    const update=()=>{
+      const value=normalizeCustomLabel(field.value);
+      const type=categoryType(value);
+      const valid=!!value&&!!type&&isAllowedLabel(root,node,value);
+      applyButton.disabled=!valid;
+      if(!value){
+        status.textContent='Enter a label to see its projection level.';
+      }else if(!type){
+        status.textContent='Enter a valid category: letters, optionally followed by letters, numbers, underscores or hyphens, with P or a prime where appropriate.';
+      }else if(!valid){
+        status.textContent=`${value} — ${types[type]}. This category type is not allowed at the selected node.`;
+      }else{
+        status.textContent=`${value} — ${types[type]}`;
+      }
+    };
+    field.addEventListener('input',update);
+    field.addEventListener('keydown',event=>{
+      if(event.key==='Enter'){
+        event.preventDefault();
+        if(!applyButton.disabled)apply();
+      }
+    });
+    update();
+    requestAnimationFrame(()=>{field.focus();if(field.value)field.select();});
+  });
 }
 
 // Step 2: Feature editor
