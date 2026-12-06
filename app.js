@@ -2585,7 +2585,16 @@ function render(){
   $('rightToggle').textContent=rightCollapsed?'◀':'▶';
   $('leftToggle').title=leftCollapsed?'Expand worksheet sidebar':'Collapse worksheet sidebar';
   $('rightToggle').title=rightCollapsed?'Expand Tree Tools sidebar':'Collapse Tree Tools sidebar';
-  $('bankName').textContent=bankName;
+  if(hasBank){
+    const loadedLabel=document.createElement('strong');
+    loadedLabel.textContent='Loaded:';
+    $('bankName').replaceChildren(
+      loadedLabel,
+      ` ${bankName}.xlsx`
+    );
+  }else{
+    $('bankName').textContent='No worksheet loaded';
+  }
   if(hasBank){
     const label=exerciseIds[currentIndex];
     const nodes=[...walk(root)];
