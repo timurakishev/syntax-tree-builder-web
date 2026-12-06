@@ -369,7 +369,35 @@ header.studio-header .header-actions button:not(#themeToggle) {
 .dialog-body p {
   font-size: 14px;
 }
-/* Reduce spacing below Your Progress */
-.sidebar.left .side-heading:has(+ #progressText) {
-  margin-bottom: 8px;
+/* Consistent worksheet sidebar spacing */
+#leftSide:not(.collapsed) .sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#leftSide .sidebar-body > * {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+#leftSide .sidebar-body > .side-heading:first-child {
+  margin-top: 9px;
+}
+
+#leftSide .sidebar-body > .side-heading:not(:first-child) {
+  margin-top: 14px;
+}
+
+#leftSide .jump {
+  padding-top: 0;
+  row-gap: 4px;
+}
+
+#leftSide .jump label {
+  margin: 0;
+}
+
+#bankName {
+  overflow-wrap: anywhere;
 }
