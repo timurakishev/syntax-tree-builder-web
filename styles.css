@@ -406,9 +406,9 @@
     margin: 1.333333px 0;
   }
 }
-#progressMenuBtn:disabled {
+#progressMenuBtn:disabled,
+#exportMenuBtn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
   pointer-events: none;
 }
-
