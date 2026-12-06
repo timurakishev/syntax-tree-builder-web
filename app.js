@@ -313,7 +313,7 @@ function showInstructions(){
       body.append(heading);
 
       const p=document.createElement('p');
-      p.innerHTML=paragraph;
+      p.textContent=paragraph;
       body.append(p);
     };
 
@@ -322,15 +322,15 @@ function showInstructions(){
     );
 
     section('Practice/Exam Mode',
-      'Select <strong>Import XLSX worksheet</strong> to load your instructor’s Excel worksheet. Each sentence or phrase becomes a separate exercise. Navigate between exercises using <strong>Previous</strong>, <strong>Next</strong>, or <strong>Go to</strong> (when available). Use <strong>Duplicate</strong> to create an alternative analysis of the same exercise.'
+      'Import an Excel (.xlsx) worksheet containing sentences or phrases to analyze. Each entry becomes a separate exercise. Use Previous, Next, or Go to (when available) to navigate between exercises. The Duplicate button allows you to create alternative analyses of the same exercise.'
     );
 
     section('Saving and resuming your work',
-      'In Practice/Exam Mode, select <strong>Progress File → Download progress</strong> to save your worksheet and all your trees as an editable .stb.json file. To resume your work, select <strong>Progress File → Open progress</strong>. Although your work is automatically backed up in the same browser when browser storage is available, download a progress file before closing the app or switching devices.'
+      'In Practice/Exam Mode, use the Progress File menu to download or open an editable progress file (.stb.json) containing your worksheet and trees. Your work is automatically backed up in the browser when browser storage is available. However, it is recommended that you download a progress file before closing the app or switching devices.'
     );
 
     section('Exporting your trees',
-      'Select <strong>Export PNG</strong> to download an image of the current tree in either mode. Select <strong>Export PDF</strong> to download the current tree in Free Mode or all started exercises in Practice/Exam Mode, including duplicates. You can optionally include your full name and student ID in the PDF. PNG and PDF files cannot be reopened for editing in the app.'
+      'Use the Export menu to download your work in PNG or PDF format. PNG exports contain only the current tree, while PDF exports contain the current tree in Free Mode or all started exercises in Practice/Exam Mode. You may also include your full name and student ID in the PDF. Neither format can be reopened for editing in the app.'
     );
 
     addDialogButton(footer,'Close',closeDialog,true);
