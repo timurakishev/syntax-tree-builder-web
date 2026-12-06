@@ -11,7 +11,7 @@ export const LABEL_GROUPS = {
 };
 const BUILTIN_PROJECTIONS = new Set(LABEL_GROUPS['X-BAR PROJECTIONS']);
 const BUILTIN_HEADS = new Set(LABEL_GROUPS.HEADS);
-const CUSTOM_BASE = /^[\p{L}][\p{L}\p{M}\p{N}_-]{0,23}$/u;
+const CUSTOM_BASE = /^[\p{L}][\p{L}\p{M}\p{N}_+-]{0,23}$/u;
 
 // Custom labels are stored on nodes, never added to the predefined inventory.
 export function normalizeCustomLabel(value) {
