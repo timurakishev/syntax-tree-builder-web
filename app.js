@@ -647,7 +647,7 @@ function editCustomLabel(node){
     }
 
     const description=document.createElement('p');
-    description.textContent='End a maximal projection in P and an intermediate projection in a prime (′ or apostrophe); use a bare category for a head. Custom labels apply only to this node.';
+    description.textContent='Enter a custom category label, following the standard X-bar notation: AspP for a maximal projection, Asp′ for an intermediate projection, or Asp for a head. Custom labels are not added to the predefined category list.';
     const status=document.createElement('p');
     status.style.marginTop='10px';
     status.setAttribute('aria-live','polite');
