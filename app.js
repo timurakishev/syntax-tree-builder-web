@@ -306,35 +306,32 @@ function showAbout(){
 }
 function showInstructions(){
   showDialog('Instructions',(body,footer)=>{
-    const section=(title,paragraphs)=>{
+    const section=(title,paragraph)=>{
       const heading=document.createElement('div');
       heading.className='field-label';
       heading.textContent=title;
       body.append(heading);
 
-      for(const message of paragraphs){
-        const p=document.createElement('p');
-        p.textContent=message;
-        body.append(p);
-      }
+      const p=document.createElement('p');
+      p.innerHTML=paragraph;
+      body.append(p);
     };
 
-    section('Free Mode',[
-      'Build and edit a syntax tree freely, without importing a worksheet.',
-      'You can export the current tree as an image. Editable progress files and automatic browser backups are not available for Free Mode.'
-    ]);
+    section('Free Mode',
+      'Build and edit a syntax tree from scratch without importing a worksheet. Editable progress files and automatic browser backups are not available in this mode.'
+    );
 
-    section('Practice/Exam Mode',[
-      'Import the XLSX worksheet provided by your instructor. Each sentence or phrase becomes a separate exercise.',
-      'Build your trees and switch between exercises using Previous, Next, or Go to. Your work is automatically backed up in this browser.'
-    ]);
+    section('Practice/Exam Mode',
+      'Select <strong>Import XLSX worksheet</strong> to load your instructor’s Excel worksheet. Each sentence or phrase becomes a separate exercise. Navigate between exercises using <strong>Previous</strong>, <strong>Next</strong>, or <strong>Go to</strong> (when available). Use <strong>Duplicate</strong> to create an alternative analysis of the same exercise.'
+    );
 
-    section('Saving and continuing your work',[
-      'Download Progress saves the entire worksheet and all your trees as one editable .stb.json file. Download it before finishing, switching devices, or submitting editable work.',
-      'Open Progress loads a previously downloaded .stb.json file so you can continue editing.',
-      'When you reopen the app on the same browser, you may be offered your previous automatic backup. Browser backups can be lost if browser data is cleared, so keep your downloaded progress file.',
-      'Export PNG saves an image of the current tree. Export PDF saves the current tree in Free Mode or all started trees in Practice/Exam Mode. Neither format is an editable progress file.'
-    ]);
+    section('Saving and resuming your work',
+      'In Practice/Exam Mode, select <strong>Progress File → Download progress</strong> to save your worksheet and all your trees as an editable .stb.json file. To resume your work, select <strong>Progress File → Open progress</strong>. Although your work is automatically backed up in the same browser when browser storage is available, download a progress file before closing the app or switching devices.'
+    );
+
+    section('Exporting your trees',
+      'Select <strong>Export PNG</strong> to download an image of the current tree in either mode. Select <strong>Export PDF</strong> to download the current tree in Free Mode or all started exercises in Practice/Exam Mode, including duplicates. You can optionally include your full name and student ID in the PDF. PNG and PDF files cannot be reopened for editing in the app.'
+    );
 
     addDialogButton(footer,'Close',closeDialog,true);
   });
