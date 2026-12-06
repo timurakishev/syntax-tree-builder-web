@@ -409,6 +409,7 @@ header.studio-header .header-actions button:not(#themeToggle) {
   font-size: 12px;
   font-weight: 770;
   letter-spacing: .13em;
+  text-transform: uppercase;
 }
 
 #leftSide .jump #jumpTotal {
