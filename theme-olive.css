@@ -386,11 +386,11 @@ header.studio-header .header-actions button:not(#themeToggle) {
 }
 
 #leftSide .sidebar-body > .side-heading:not(:first-child) {
-  margin-top: 22px;
+  margin-top: 17px;
 }
 
 #leftSide #progressText + .side-heading {
-  margin-top: 20px;
+  margin-top: 15px;
 }
 #leftSide .sidebar-body > .side-heading {
   margin-bottom: 8px;
@@ -401,7 +401,7 @@ header.studio-header .header-actions button:not(#themeToggle) {
 }
 
 #leftSide .jump {
-  margin-top: 27px;
+  margin-top: 22px;
   padding-top: 0;
   row-gap: 12px;
   grid-template-columns: 50px max-content 42px;
