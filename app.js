@@ -670,6 +670,7 @@ function editCustomLabel(node){
       const type=categoryType(value);
       const valid=!!value&&!!type&&isAllowedLabel(root,node,value);
       applyButton.disabled=!valid;
+      applyButton.classList.toggle('primary',valid);
       if(!value){
         status.textContent='Enter a label to see its projection level.';
       }else if(!type){
