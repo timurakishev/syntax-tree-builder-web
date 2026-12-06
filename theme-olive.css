@@ -284,9 +284,25 @@ header.studio-header .header-actions #themeToggle:hover:not(:disabled) {
   }
 }
 
-/* Studio Control Bar — layout and command text */
 header.studio-header .header-actions.header-file-actions {
-  margin-left: 0;
+  margin-left: -7px;
+  gap: 1px;
+}
+
+header.studio-header .header-actions.header-file-actions button:not(#themeToggle) {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+@media (max-width: 1150px) {
+  header.studio-header .header-actions.header-file-actions {
+    margin-left: -4px;
+  }
+
+  header.studio-header .header-actions.header-file-actions button:not(#themeToggle) {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
 }
 
 header.studio-header .studio-modes .mode-tab,
