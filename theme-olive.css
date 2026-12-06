@@ -191,21 +191,6 @@ header.studio-header .studio-modes .mode-tab.active:hover:not(:disabled) {
   box-shadow: 0 1px 3px #00000012;
 }
 
-header.studio-header #instructionsBtn {
-  flex: none;
-  height: 42px;
-  padding: 0 13px;
-  background: var(--ui-header-button);
-  color: var(--ui-header-text);
-  border-color: var(--ui-header-border);
-  font-weight: 630;
-  white-space: nowrap;
-}
-
-header.studio-header #instructionsBtn:hover:not(:disabled) {
-  background: var(--ui-header-button-hover);
-}
-
 header.studio-header .flex-spacer {
   min-width: 5px;
 }
@@ -287,12 +272,6 @@ header.studio-header .header-actions #themeToggle:hover:not(:disabled) {
     padding-right: 8px;
   }
 
-  header.studio-header #instructionsBtn {
-    font-size: 12px;
-    padding: 0 9px;
-  }
-}
-
 @media (max-width: 880px) {
   /* Remain one row: allow horizontal scrolling instead of wrapping. */
   header.studio-header {
@@ -306,14 +285,12 @@ header.studio-header .header-actions #themeToggle:hover:not(:disabled) {
 
 /* Studio Control Bar — larger command text */
 header.studio-header .studio-modes .mode-tab,
-header.studio-header #instructionsBtn,
 header.studio-header .header-actions button:not(#themeToggle) {
   font-size: 14px;
 }
 
 @media (max-width: 1150px) {
   header.studio-header .studio-modes .mode-tab,
-  header.studio-header #instructionsBtn,
   header.studio-header .header-actions button:not(#themeToggle) {
     font-size: 13px;
   }
