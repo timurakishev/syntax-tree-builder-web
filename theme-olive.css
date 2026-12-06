@@ -307,13 +307,13 @@ header.studio-header .header-actions.header-file-actions button:not(#themeToggle
 
 header.studio-header .studio-modes .mode-tab,
 header.studio-header .header-actions button:not(#themeToggle) {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 @media (max-width: 1150px) {
   header.studio-header .studio-modes .mode-tab,
   header.studio-header .header-actions button:not(#themeToggle) {
-    font-size: 14px;
+    font-size: 13px;
   }
 }
 /* Editing & View — compact controls beneath Tree Tools. */
