@@ -172,7 +172,7 @@ header.studio-header .studio-modes .mode-tab {
   background: transparent;
   color: var(--ui-header-text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 630;
   white-space: nowrap;
   box-shadow: none;
 }
@@ -187,7 +187,7 @@ header.studio-header .studio-modes .mode-tab.active:hover:not(:disabled) {
   background: var(--ui-button);
   color: var(--ui-text);
   border-color: var(--ui-outline);
-  font-weight: 760;
+  font-weight: 700;
   box-shadow: 0 1px 3px #00000012;
 }
 
@@ -283,19 +283,22 @@ header.studio-header .header-actions #themeToggle:hover:not(:disabled) {
   }
 }
 
-/* Studio Control Bar — larger command text */
+/* Studio Control Bar — layout and command text */
+header.studio-header .header-actions.header-file-actions {
+  margin-left: 0;
+}
+
 header.studio-header .studio-modes .mode-tab,
 header.studio-header .header-actions button:not(#themeToggle) {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 @media (max-width: 1150px) {
   header.studio-header .studio-modes .mode-tab,
   header.studio-header .header-actions button:not(#themeToggle) {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
-
 /* Editing & View — compact controls beneath Tree Tools. */
 .sidebar.right .edit-view-heading {
   margin-top: 26px;
