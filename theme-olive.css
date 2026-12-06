@@ -389,16 +389,19 @@ header.studio-header .header-actions button:not(#themeToggle) {
   margin-top: 22px;
 }
 
+#leftSide #progressText + .side-heading {
+  margin-top: 20px;
+}
 #leftSide .sidebar-body > .side-heading {
   margin-bottom: 8px;
 }
 
 #leftSide .sidebar-body > .side-heading:has(+ #progressText) {
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 #leftSide .jump {
-  margin-top: 22px;
+  margin-top: 27px;
   padding-top: 0;
   row-gap: 12px;
   grid-template-columns: 50px max-content 42px;
