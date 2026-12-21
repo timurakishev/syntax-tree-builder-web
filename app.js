@@ -206,7 +206,7 @@ function confirmDialog(title,message){
     const p=document.createElement('p');p.textContent=message;body.append(p);
     addDialogButton(footer,'No',()=>{closeDialog();resolve(false);});
     const yesButton=addDialogButton(footer,'Yes',()=>{closeDialog();resolve(true);},true);
-    if(title==='Restore previous work')footer.prepend(yesButton);
+    if(title==='Restore previous work'||title==='Reset tree')footer.prepend(yesButton);
     $('closeDialog').onclick=()=>{closeDialog();resolve(false);};
   }));
 }
