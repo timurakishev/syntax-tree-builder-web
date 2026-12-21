@@ -2666,7 +2666,7 @@ function render(){
       ` ${bankName}.xlsx`
     );
   }else{
-    $('bankName').textContent='No worksheet loaded';
+    $('bankName').textContent='No worksheet imported.';
   }
   if(hasBank){
     const label=exerciseIds[currentIndex];
