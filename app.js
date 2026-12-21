@@ -43,7 +43,11 @@ let scrollReset=false, menuOpen=false;
 let pendingMovement=null;
 const textCanvas=document.createElement('canvas'), textCtx=textCanvas.getContext('2d');
 
-function words(){return mode==='free'?freeWords:(sentences.length?tokenize(sentences[currentIndex]):[]);}
+let joinHyphens=true;
+function words(index=currentIndex){
+  if(mode==='free')return freeWords;
+  return sentences.length?tokenize(sentences[index],joinHyphens):[];
+}
 const ready=()=>mode==='free'||(mode==='practice'&&sentences.length>0);
 const currentNode=()=>selectedUid?findNode(root,selectedUid):null;
 const used=()=>usedWordIndices(root);
@@ -1311,6 +1315,7 @@ function switchMode(next){
 }
 function loadBankData(raw){
   const bank=validateBank(raw);
+  joinHyphens=raw.joinHyphens??true;
   bankName=bank.name;sentences=bank.sentences;exerciseIds=bank.exercise_ids;originalCount=bank.original_count;
   workingTrees={};workHandle=null;workFilename=null;currentIndex=0;
   root=makeNode('?');selectedUid=null;undoStack=[];redoStack=[];
@@ -1412,6 +1417,7 @@ function workDocument(){
   workingTrees[currentIndex]=clone(root);
   return {
     format:'syntax-tree-builder-work-1',bank_name:bankName,sentences:[...sentences],
+    join_hyphens:joinHyphens,
     exercise_ids:[...exerciseIds],original_count:originalCount,current_index:currentIndex,
     trees:Object.fromEntries(Object.entries(workingTrees).map(([i,t])=>[String(i),clone(t)]))
   };
@@ -1477,6 +1483,7 @@ async function restoreBrowserBackup(){
   mode='practice';
   bankName=parsed.name;
   sentences=parsed.sentences;
+  joinHyphens=parsed.joinHyphens;
   exerciseIds=parsed.exercise_ids;
   originalCount=parsed.original_count;
   workingTrees=parsed.trees;
@@ -1525,8 +1532,7 @@ async function openProgress(file){
       'Opening another progress file will replace your current worksheet and any unsaved changes. Continue?'
     ))return;
 
-    loadBankData({name:parsed.name,sentences:parsed.sentences,
-      exercise_ids:parsed.exercise_ids,original_count:parsed.original_count});
+    loadBankData(parsed);
     workingTrees=parsed.trees;currentIndex=parsed.current_index;
     root=workingTrees[currentIndex]?normalizeNode(workingTrees[currentIndex]):makeNode('?');
     selectedUid=root.uid;workHandle=null;workFilename=file.name;
@@ -2721,7 +2727,7 @@ function getPdfEntries(){
     if(!hasDrawnTree(tree))continue;
     entries.push({
       tree:clone(tree),
-      words:tokenize(sentences[i]),
+      words:words(i),
       label:exerciseIds[i],
       sentence:sentences[i]
     });
