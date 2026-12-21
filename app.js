@@ -305,7 +305,7 @@ function showAbout(){
         }
       }
     });
-    addDialogButton(footer,'OK',closeDialog,true);
+    addDialogButton(footer,'Close',closeDialog,true);
   });
 }
 function showInstructions(){
