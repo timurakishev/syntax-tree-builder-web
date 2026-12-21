@@ -1,6 +1,6 @@
 import {
   LABEL_GROUPS, PHRASES, isPhrase, isProjection, isHead, makeNode, normalizeNode,
-  clone, walk, findNode, findParent, usedWordIndices, tokenize, allowedLabels,
+  clone, walk, findNode, findParent, usedWordIndices, worksheetItems, worksheetPhrase, allowedLabels,
   normalizeCustomLabel, categoryType, isAllowedLabel,
   validateBank, readProgress, duplicateSuffix, uid
 } from './model.js';
@@ -44,9 +44,13 @@ let pendingMovement=null;
 const textCanvas=document.createElement('canvas'), textCtx=textCanvas.getContext('2d');
 
 let joinHyphens=true;
+let splitClitics=true;
+function exerciseItems(index=currentIndex){
+  return sentences.length?worksheetItems(sentences[index],joinHyphens,splitClitics):[];
+}
 function words(index=currentIndex){
   if(mode==='free')return freeWords;
-  return sentences.length?tokenize(sentences[index],joinHyphens):[];
+  return exerciseItems(index).map(item=>item.text);
 }
 const ready=()=>mode==='free'||(mode==='practice'&&sentences.length>0);
 const currentNode=()=>selectedUid?findNode(root,selectedUid):null;
@@ -880,18 +884,23 @@ async function editTriangle(){
     }
     let indices=[];
     if(mode==='practice'){
-      const requested=phrase.split(/\s+/),text=words();
+      const requested=phrase.replace(/\s+/g,' '),items=exerciseItems();
       const occupied=new Set(used().filter(i=>!node.triangle_indices.includes(i)));
       const candidates=[];
-      for(let start=0;start<=text.length-requested.length;start++){
-        const ids=Array.from({length:requested.length},(_,i)=>start+i);
-        if(requested.every((w,i)=>w===text[start+i])&&!ids.some(i=>occupied.has(i)))candidates.push(ids);
+      for(let start=0;start<items.length;start++){
+        const ids=[];
+        for(let end=start;end<items.length&&!occupied.has(end);end++){
+          ids.push(end);
+          const candidate=worksheetPhrase(items,ids);
+          if(candidate===requested)candidates.push(ids);
+          if(candidate.length>=requested.length||(!items[end].pair&&!requested.startsWith(candidate)))break;
+        }
       }
       if(!candidates.length){
         await alertDialog('Triangle text','Enter consecutive available words exactly as they appear in the worksheet.');return;
       }
       indices=candidates.find(ids=>JSON.stringify(ids)===JSON.stringify(node.triangle_indices))??candidates[0];
-      phrase=indices.map(i=>text[i]).join(' ');
+      phrase=worksheetPhrase(items,indices);
     }
     if(phrase===node.triangle_text&&JSON.stringify(indices)===JSON.stringify(node.triangle_indices))return;
     checkpoint();node.triangle_text=phrase;node.triangle_indices=indices;afterEdit();return;
@@ -905,7 +914,7 @@ async function editTriangle(){
     }
     checkpoint();node.triangle_text=phrase;node.triangle_indices=[];afterEdit();return;
   }
-  const text=words();
+  const items=exerciseItems(),text=items.map(item=>item.text);
   const occupied=new Set(used().filter(i=>!node.triangle_indices.includes(i)));
   const starts=text.map((_,i)=>i).filter(i=>!occupied.has(i));
   if(!starts.length){await alertDialog('Triangle words','No unused worksheet words are available.');return;}
@@ -920,7 +929,7 @@ async function editTriangle(){
   const endResult=await choiceDialog('Triangle words','Last word:',endOptions,Math.max(0,ends.indexOf(currentEnd)));
   if(endResult===null)return;
   const end=ends[endResult],indices=Array.from({length:end-start+1},(_,i)=>start+i);
-  const phrase=indices.map(i=>text[i]).join(' ');
+  const phrase=worksheetPhrase(items,indices);
   if(phrase===node.triangle_text&&JSON.stringify(indices)===JSON.stringify(node.triangle_indices))return;
   checkpoint();node.triangle_text=phrase;node.triangle_indices=indices;afterEdit();
 }
@@ -1316,6 +1325,7 @@ function switchMode(next){
 function loadBankData(raw){
   const bank=validateBank(raw);
   joinHyphens=raw.joinHyphens??true;
+  splitClitics=raw.splitClitics??true;
   bankName=bank.name;sentences=bank.sentences;exerciseIds=bank.exercise_ids;originalCount=bank.original_count;
   workingTrees={};workHandle=null;workFilename=null;currentIndex=0;
   root=makeNode('?');selectedUid=null;undoStack=[];redoStack=[];
@@ -1418,6 +1428,7 @@ function workDocument(){
   return {
     format:'syntax-tree-builder-work-1',bank_name:bankName,sentences:[...sentences],
     join_hyphens:joinHyphens,
+    split_clitics:splitClitics,
     exercise_ids:[...exerciseIds],original_count:originalCount,current_index:currentIndex,
     trees:Object.fromEntries(Object.entries(workingTrees).map(([i,t])=>[String(i),clone(t)]))
   };
@@ -1484,6 +1495,7 @@ async function restoreBrowserBackup(){
   bankName=parsed.name;
   sentences=parsed.sentences;
   joinHyphens=parsed.joinHyphens;
+  splitClitics=parsed.splitClitics;
   exerciseIds=parsed.exercise_ids;
   originalCount=parsed.original_count;
   workingTrees=parsed.trees;
