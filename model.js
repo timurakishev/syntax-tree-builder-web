@@ -97,8 +97,14 @@ export function usedWordIndices(root) {
   }
   return result;
 }
-export function tokenize(sentence) {
-  return String(sentence).match(/[\p{L}\p{N}_]+(?:['’][\p{L}\p{N}_]+)*/gu) ?? [];
+export function tokenize(sentence, joinHyphens = true) {
+  const text = String(sentence);
+  if (!joinHyphens) {
+    return text.match(/[\p{L}\p{N}_]+(?:['’][\p{L}\p{N}_]+)*/gu) ?? [];
+  }
+  return text
+    .replace(/(\p{N})[-\u2010\u2011](?=\p{N})/gu, '$1 ')
+    .match(/[\p{L}\p{N}_]+(?:['’\u2010\u2011-][\p{L}\p{N}_]+)*/gu) ?? [];
 }
 export function isAllowedLabel(root,node,label) {
   const type = categoryType(label);
@@ -180,17 +186,18 @@ export function validateBank(data) {
 export function readProgress(work){
   if(work?.format!=='syntax-tree-builder-work-1') throw Error('Not a Syntax Tree Builder saved-work file.');
   const bank=validateBank({name:work.bank_name??'Recovered work',...work});
+  const joinHyphens=work.join_hyphens===true;
   const trees={};
   if(!work.trees||typeof work.trees!=='object') throw Error('Saved work is missing its trees.');
   for(const [key,raw] of Object.entries(work.trees)){
     const index=Number(key);
     if(!Number.isInteger(index)||index<0||index>=bank.sentences.length) throw Error('Invalid sentence number in saved file.');
     const tree=normalizeNode(raw);
-    ensureTreeShape(tree,tokenize(bank.sentences[index]));
+    ensureTreeShape(tree,tokenize(bank.sentences[index],joinHyphens));
     trees[index]=tree;
   }
   const current_index=Number.isInteger(work.current_index)&&work.current_index>=0&&work.current_index<bank.sentences.length?work.current_index:0;
-  return {...bank,trees,current_index};
+  return {...bank,trees,current_index,joinHyphens};
 }
 export function duplicateSuffix(number){
   let result='';
