@@ -223,7 +223,9 @@ function inputDialog(title,prompt,value='',opts={}){
     }
     const finish=ok=>{const result=field.value;closeDialog();resolve({ok,value:result});};
     if(opts.insertNull)addDialogButton(footer,'Insert Ø',()=>{closeDialog();resolve({ok:true,value:'Ø'});});
-    addDialogButton(footer,'Cancel',()=>finish(false));addDialogButton(footer,'OK',()=>finish(true),true);
+    addDialogButton(footer,'Cancel',()=>finish(false));
+    const okButton=addDialogButton(footer,'OK',()=>finish(true),true);
+    if(title==='Add Comment')footer.prepend(okButton);
     $('closeDialog').onclick=()=>finish(false);
     field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!opts.multiline){e.preventDefault();finish(true);}});
     requestAnimationFrame(()=>{field.focus();if(!opts.multiline)field.select();});
