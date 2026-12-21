@@ -205,7 +205,8 @@ function confirmDialog(title,message){
   return new Promise(resolve=>showDialog(title,(body,footer)=>{
     const p=document.createElement('p');p.textContent=message;body.append(p);
     addDialogButton(footer,'No',()=>{closeDialog();resolve(false);});
-    addDialogButton(footer,'Yes',()=>{closeDialog();resolve(true);},true);
+    const yesButton=addDialogButton(footer,'Yes',()=>{closeDialog();resolve(true);},true);
+    if(title==='Restore previous work')footer.prepend(yesButton);
     $('closeDialog').onclick=()=>{closeDialog();resolve(false);};
   }));
 }
