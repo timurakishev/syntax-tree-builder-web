@@ -106,6 +106,58 @@ export function tokenize(sentence, joinHyphens = true) {
     .replace(/(\p{N})[-\u2010\u2011](?=\p{N})/gu, '$1 ')
     .match(/[\p{L}\p{N}_]+(?:['’\u2010\u2011-][\p{L}\p{N}_]+)*/gu) ?? [];
 }
+export function worksheetItems(sentence,joinHyphens=true,splitClitics=true){
+  const source=String(sentence),tokens=tokenize(source,joinHyphens);
+  if(!splitClitics||!/(?:['’]|cannot)/i.test(source))return tokens.map(text=>({text}));
+
+  const items=[];
+  let cursor=0,quote='';
+  for(const word of tokens){
+    const start=source.indexOf(word,cursor);
+    for(const ch of source.slice(cursor,start)){
+      if(ch===quote)quote='';
+      else if(ch==='‘')quote='’';
+      else if(ch==="'")quote="'";
+    }
+    cursor=start+word.length;
+
+    const [base,...endings]=word.split(/(?=(?:n['’]t|['’](?:ll|re|ve|[sdm]))+$)/i);
+    const mark=source[cursor];
+    if(/s$/i.test(word)&&(mark==="'"||mark==='’')&&mark!==quote){
+      endings.push(mark);
+      cursor++;
+    }
+    const first={text:base};
+    if(/^cannot$/i.test(base)){
+      first.text=base.slice(0,3);
+      endings.unshift(base.slice(3));
+    }
+    // A triangle covering both parts keeps the original spelling.
+    if(/^(ca|wo|sha)$/i.test(base)&&/^n['’]t$/i.test(endings[0])){
+      const full={ca:'can',wo:'will',sha:'shall'}[base.toLowerCase()];
+      first.pair=base+endings[0];
+      first.text=base===base.toUpperCase()?full.toUpperCase():base[0]+full.slice(1);
+      endings[0]=endings[0]===endings[0].toUpperCase()?'NOT':'not';
+    }
+    items.push(first);
+    for(const text of endings)items.push({text,joinLeft:true});
+  }
+  return items;
+}
+
+export function worksheetPhrase(items,indices){
+  let result='';
+  for(let i=0;i<indices.length;i++){
+    const item=items[indices[i]];
+    if(i&&!item.joinLeft)result+=' ';
+    if(item.pair&&indices[i+1]===indices[i]+1){
+      result+=item.pair;
+      i++;
+    }else result+=item.text;
+  }
+  return result;
+}
+
 export function isAllowedLabel(root,node,label) {
   const type = categoryType(label);
   if (!type) return false;
@@ -187,17 +239,18 @@ export function readProgress(work){
   if(work?.format!=='syntax-tree-builder-work-1') throw Error('Not a Syntax Tree Builder saved-work file.');
   const bank=validateBank({name:work.bank_name??'Recovered work',...work});
   const joinHyphens=work.join_hyphens===true;
+  const splitClitics=work.split_clitics===true;
   const trees={};
   if(!work.trees||typeof work.trees!=='object') throw Error('Saved work is missing its trees.');
   for(const [key,raw] of Object.entries(work.trees)){
     const index=Number(key);
     if(!Number.isInteger(index)||index<0||index>=bank.sentences.length) throw Error('Invalid sentence number in saved file.');
     const tree=normalizeNode(raw);
-    ensureTreeShape(tree,tokenize(bank.sentences[index],joinHyphens));
+    ensureTreeShape(tree,worksheetItems(bank.sentences[index],joinHyphens,splitClitics));
     trees[index]=tree;
   }
   const current_index=Number.isInteger(work.current_index)&&work.current_index>=0&&work.current_index<bank.sentences.length?work.current_index:0;
-  return {...bank,trees,current_index,joinHyphens};
+  return {...bank,trees,current_index,joinHyphens,splitClitics};
 }
 export function duplicateSuffix(number){
   let result='';
