@@ -1,34 +1,48 @@
-
 # Syntax Tree Builder
 
 A web-based syntax tree editor for teaching and learning linguistics.
 
 Developed by **Timur Akishev** (KIMEP University), 2026.
 
+[Open Syntax Tree Builder](https://timurakishev.github.io/syntax-tree-builder-web/) · [Excel worksheet template](examples/worksheet_template.xlsx)
+
 ![Syntax Tree Builder interface](assets/screenshot.png)
 
 ## Overview
 
-Syntax Tree Builder offers two modes:
+- **Free Mode** lets you build and edit a tree from scratch without a worksheet.
+- **Practice/Exam Mode** gives you a separate tree for each sentence or phrase in an Excel worksheet. Use **Duplicate** to try a different analysis of the same exercise while keeping your original tree.
 
-- **Free Mode** — Create and edit syntax trees from scratch.
-- **Practice/Exam Mode** — Work through instructor-provided Excel worksheets, with a separate tree for each exercise.
-
-The editor supports syntactic categories, branching structures, grammatical features, coindexation, word attachment, and comments.
+You can use built-in or custom category labels, add branches, attach words and grammatical features, mark coindexation, and add comments. You can also represent phrases with triangles, show head and phrasal movement with arrows and traces, and circle a phrase to indicate pied-piping.
 
 ## Getting Started
 
-Open the application in your browser. No installation or account is required.
+No installation or account is required.
 
-In **Free Mode**, begin with a root node and build your tree using the available editing tools.
+In **Free Mode**, double-click the `?` at the root and choose a phrase label such as `TP`. Select **Expand tree** to add branches.
 
-In **Practice/Exam Mode**, import an `.xlsx` worksheet containing sentences or phrases to analyze. Your progress is automatically backed up in the browser as you work.
+In **Practice/Exam Mode**, select **Load Excel worksheet** and choose an `.xlsx` file. Use **Previous**, **Next**, or **Go to** (when available) to switch exercises.
 
-Use **Progress File → Download progress** to save an editable `.stb.json` copy, and **Open progress** to continue working from that file later.
+### Preparing a Worksheet
 
-Trees can also be exported as PNG images.
+Use the Excel template linked above or enter `Text` in cell A1 of the first sheet. Starting in A2, enter one sentence or phrase per row in column A. You can import up to 200 exercises per worksheet.
 
-For additional guidance, select **Instructions** within the application.
+## Saving and Exporting
+
+| Option | Free Mode | Practice/Exam Mode |
+| --- | --- | --- |
+| Automatic browser backup | Unavailable | Available when browser storage is enabled |
+| Editable progress file (`.stb.json`) | Unavailable | The worksheet and all your trees |
+| Export PNG | Current tree | Current tree |
+| Export PDF | Current tree | All started exercises, including duplicates, in worksheet order |
+
+To continue editing later in **Practice/Exam Mode**, open **Progress File** and select **Download progress**. Keep a copy before switching devices or clearing browser data. To resume, select **Open progress** from the same menu and choose your `.stb.json` file.
+
+You can include your full name and student ID in a PDF. PNG and PDF files cannot be reopened for editing in the app.
+
+## Help and Citation
+
+Select **Instructions** for guidance. To cite the application, open **About** and select **Copy APA reference**.
 
 ## Development
 
