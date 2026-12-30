@@ -50,4 +50,6 @@ The application is built with HTML, CSS, and JavaScript and is hosted on GitHub 
 
 ## License
 
-Free for educational, non-commercial use.
+Syntax Tree Builder is distributed under the [MIT License](LICENSE).
+
+Copyright © 2026 Timur Akishev.
