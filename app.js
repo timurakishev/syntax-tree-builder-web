@@ -266,7 +266,7 @@ function showAbout(){
     const reference=document.createElement('p');
     reference.style.overflowWrap='anywhere';
     reference.style.userSelect='text';
-    reference.innerHTML='Akishev, T. (2026). <i>Syntax Tree Builder</i> [Computer software]. https://timurakishev.github.io/syntax-tree-builder-web/';
+    reference.innerHTML='Akishev, T. (2026). <i>Syntax Tree Builder</i> [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25783838" target="_blank" rel="noopener noreferrer" style="color:inherit;">https://doi.org/10.5281/zenodo.25783838</a>';
     body.append(reference);
 
     const copyStatus=document.createElement('span');
